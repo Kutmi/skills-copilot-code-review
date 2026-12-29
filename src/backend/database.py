@@ -2,6 +2,7 @@
 MongoDB database configuration and setup for Mergington High School API
 """
 
+from datetime import date, timedelta
 from pymongo import MongoClient
 from argon2 import PasswordHasher, exceptions as argon2_exceptions
 
@@ -10,6 +11,8 @@ client = MongoClient('mongodb://localhost:27017/')
 db = client['mergington_high']
 activities_collection = db['activities']
 teachers_collection = db['teachers']
+announcements_collection = db['announcements']
+auth_sessions_collection = db['auth_sessions']
 
 # Methods
 
@@ -39,6 +42,8 @@ def verify_password(hashed_password: str, plain_password: str) -> bool:
 def init_database():
     """Initialize database if empty"""
 
+    auth_sessions_collection.create_index("expires_at", expireAfterSeconds=0)
+
     # Initialize activities if empty
     if activities_collection.count_documents({}) == 0:
         for name, details in initial_activities.items():
@@ -50,8 +55,25 @@ def init_database():
             teachers_collection.insert_one(
                 {"_id": teacher["username"], **teacher})
 
+    # Initialize announcements if empty
+    if announcements_collection.count_documents({}) == 0:
+        announcement = initial_announcements[0].copy()
+        announcement["expiration_date"] = (
+            date.today() + timedelta(days=30)
+        ).isoformat()
+        announcements_collection.insert_one(announcement)
+
 
 # Initial database if empty
+initial_announcements = [
+    {
+        "title": "Welcome back!",
+        "message": "Explore our activities and find something you love.",
+        "start_date": None,
+        "expiration_date": None,
+    }
+]
+
 initial_activities = {
     "Chess Club": {
         "description": "Learn strategies and compete in chess tournaments",

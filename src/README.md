@@ -1,50 +1,42 @@
-# Mergington High School Activities API
+# Mergington High School API
 
-A super simple FastAPI application that allows students to view and sign up for extracurricular activities.
+A FastAPI application for extracurricular activities and school announcements.
 
 ## Features
 
-- View all available extracurricular activities
-- Sign up for activities
+- View and filter extracurricular activities
+- Sign in as a teacher to manage activity registrations
+- Publish, schedule, edit, and delete school announcements
+- Automatically hide announcements before their optional start date and after their required expiration date
 
 ## Getting Started
 
-1. Install the dependencies:
+Install the dependencies and start the application from the project environment. MongoDB must be available at `mongodb://localhost:27017/`.
 
-   ```
-   pip install fastapi uvicorn
-   ```
+```sh
+pip install -r requirements.txt
+uvicorn src.app:app --reload
+```
 
-2. Run the application:
-
-   ```
-   python app.py
-   ```
-
-3. Open your browser and go to:
-   - API documentation: http://localhost:8000/docs
-   - Alternative documentation: http://localhost:8000/redoc
+Open the site at http://localhost:8000. Interactive API documentation is available at http://localhost:8000/docs.
 
 ## API Endpoints
 
-| Method | Endpoint                                                          | Description                                                         |
-| ------ | ----------------------------------------------------------------- | ------------------------------------------------------------------- |
-| GET    | `/activities`                                                     | Get all activities with their details and current participant count |
-| POST   | `/activities/{activity_name}/signup?email=student@mergington.edu` | Sign up for an activity                                             |
+| Method | Endpoint | Description | Access |
+| ------ | -------- | ----------- | ------ |
+| GET | `/activities` | List activities with optional day and time filters | Public |
+| GET | `/activities/days` | List days with scheduled activities | Public |
+| POST | `/activities/{activity_name}/signup` | Register a student for an activity | Signed in |
+| POST | `/activities/{activity_name}/unregister` | Remove a student from an activity | Signed in |
+| POST | `/auth/login` | Sign in with a JSON body containing `username` and `password`; sets an HTTP-only session cookie | Public |
+| GET | `/auth/check-session` | Return the signed-in teacher for the current browser session | Signed in |
+| POST | `/auth/logout` | Revoke the current session and clear its cookie | Public |
+| GET | `/announcements` | List currently active announcements | Public |
+| GET | `/announcements/manage` | List active, upcoming, and expired announcements | Signed in |
+| POST | `/announcements` | Create an announcement | Signed in |
+| PUT | `/announcements/{announcement_id}` | Update an announcement | Signed in |
+| DELETE | `/announcements/{announcement_id}` | Delete an announcement | Signed in |
 
-## Data Model
+Announcement create/update requests use JSON with a `title`, `message`, and required `expiration_date` (`YYYY-MM-DD`). `start_date` (`YYYY-MM-DD`) is optional and cannot be later than the expiration date.
 
-The application uses a simple data model with meaningful identifiers:
-
-1. **Activities** - Uses activity name as identifier:
-
-   - Description
-   - Schedule
-   - Maximum number of participants allowed
-   - List of student emails who are signed up
-
-2. **Students** - Uses email as identifier:
-   - Name
-   - Grade level
-
-All data is stored in memory, which means data will be reset when the server restarts.
+Activities, teachers, announcements, and server-side login sessions are stored in MongoDB. The application adds sample activities, teacher accounts, and an announcement when their corresponding collections are empty.
